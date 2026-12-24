@@ -1,0 +1,259 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user role assignment and tenant mapping",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "shop_owner"] },
+        "shopId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "shopId", "createdAt", "updatedAt"]
+    },
+    "Shop": {
+      "title": "Shop",
+      "description": "Registered wholesale shop tenant account and business profile",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shopName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "mobileNumber": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "shopGmail": { "type": "string", "maxLength": 200 },
+        "address": { "type": "string", "maxLength": 300 },
+        "loginEmail": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "logoDataUrl": { "type": "string", "maxLength": 220000 },
+        "status": { "type": "string", "enum": ["active", "inactive", "blocked"] },
+        "paperSize": { "type": "string", "enum": ["58mm", "80mm"] },
+        "invoicePrefix": { "type": "string", "maxLength": 12 },
+        "invoiceFooterNote": { "type": "string", "maxLength": 200 },
+        "allowNegativeStock": { "type": "boolean" },
+        "registeredAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["shopId", "tenantId", "shopName", "ownerName", "mobileNumber", "shopGmail", "address", "loginEmail", "logoDataUrl", "status", "paperSize", "invoicePrefix", "invoiceFooterNote", "allowNegativeStock", "registeredAt", "updatedAt", "createdBy"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Shop subscription plan and server-verified expiry metadata",
+      "type": "object",
+      "properties": {
+        "shopId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tenantId": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plan": { "type": "string", "enum": ["six_months", "one_year", "lifetime"] },
+        "status": { "type": "string", "enum": ["active", "expired", "suspended"] },
+        "isLifetime": { "type": "boolean" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["shopId", "tenantId", "plan", "status", "isLifetime", "startedAt", "updatedAt", "updatedBy"]
+    },
+    "SubscriptionLog": {
+      "title": "SubscriptionLog",
+      "description": "Immutable subscription activation, renewal, and status audit entries",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "shopId": { "type": "string", "maxLength": 64 },
+        "action": { "type": "string", "maxLength": 64 },
+        "plan": { "type": "string", "enum": ["six_months", "one_year", "lifetime"] },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "shopId", "action", "plan", "note", "createdBy", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Wholesale mobile accessory SKU scoped to a tenant",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 64 },
+        "shopId": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "code": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 80 },
+        "purchasePrice": { "type": "number" },
+        "wholesalePrice": { "type": "number" },
+        "retailPrice": { "type": "number" },
+        "quantity": { "type": "number" },
+        "lowStockAlert": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "name", "code", "category", "purchasePrice", "wholesalePrice", "retailPrice", "quantity", "lowStockAlert", "description", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Shop customer profile and automatic Udhaar balance ledger summary",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 64 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "mobileNumber": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "address": { "type": "string", "maxLength": 300 },
+        "openingBalance": { "type": "number" },
+        "totalPurchases": { "type": "number" },
+        "totalPayments": { "type": "number" },
+        "currentBalance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "customerName", "shopName", "mobileNumber", "address", "openingBalance", "totalPurchases", "totalPayments", "currentBalance", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Wholesale POS invoice snapshot with Udhaar and profit summary",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 64 },
+        "invoiceNumber": { "type": "string", "maxLength": 48 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerShopName": { "type": "string", "maxLength": 120 },
+        "customerMobile": { "type": "string", "maxLength": 24 },
+        "subtotal": { "type": "number" },
+        "discountType": { "type": "string", "enum": ["none", "percentage", "fixed"] },
+        "discountValue": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "netAmount": { "type": "number" },
+        "previousBalance": { "type": "number" },
+        "totalPayable": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "remainingBalance": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Bank Transfer", "JazzCash", "Easypaisa", "Other"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "partial", "unpaid"] },
+        "totalCost": { "type": "number" },
+        "profit": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "invoiceDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "tenantId", "invoiceNumber", "customerId", "customerName", "customerShopName", "customerMobile", "subtotal", "discountType", "discountValue", "discountAmount", "netAmount", "previousBalance", "totalPayable", "paidAmount", "remainingBalance", "paymentMethod", "paymentStatus", "totalCost", "profit", "itemCount", "notes", "invoiceDate", "createdAt", "updatedAt", "createdBy"]
+    },
+    "InvoiceItem": {
+      "title": "InvoiceItem",
+      "description": "Immutable line item belonging to a wholesale invoice",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 64 },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "purchasePrice": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "quantity": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tenantId", "invoiceId", "productId", "productName", "productCode", "purchasePrice", "unitPrice", "quantity", "totalPrice", "createdAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Immutable payment collection ledger record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 64 },
+        "receiptNumber": { "type": "string", "maxLength": 48 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerMobile": { "type": "string", "maxLength": 24 },
+        "invoiceId": { "type": "string", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "maxLength": 48 },
+        "amount": { "type": "number" },
+        "previousBalance": { "type": "number" },
+        "newBalance": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "Bank Transfer", "JazzCash", "Easypaisa", "Other"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "paymentDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "tenantId", "receiptNumber", "customerId", "customerName", "customerMobile", "invoiceId", "invoiceNumber", "amount", "previousBalance", "newBalance", "paymentMethod", "note", "paymentDate", "createdAt", "createdBy"]
+    },
+    "StockTransaction": {
+      "title": "StockTransaction",
+      "description": "Immutable inventory movement history record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "tenantId": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "productCode": { "type": "string", "maxLength": 64 },
+        "type": { "type": "string", "enum": ["initial", "in", "out", "sale", "adjustment"] },
+        "quantityChange": { "type": "number" },
+        "previousQuantity": { "type": "number" },
+        "newQuantity": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "tenantId", "productId", "productName", "productCode", "type", "quantityChange", "previousQuantity", "newQuantity", "unitCost", "referenceId", "note", "createdAt", "createdBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "User" },
+      "description": "User role assignment and shop tenant link"
+    },
+    "/shops/{shopId}": {
+      "schema": { "$ref": "Shop" },
+      "description": "Registered wholesale shop account documents"
+    },
+    "/subscriptions/{shopId}": {
+      "schema": { "$ref": "Subscription" },
+      "description": "Shop subscription status and expiry dates"
+    },
+    "/subscriptions/{shopId}/logs/{logId}": {
+      "schema": { "$ref": "SubscriptionLog" },
+      "description": "Immutable subscription history audit trail"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Tenant-isolated product inventory records"
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "Customer" },
+      "description": "Tenant-isolated customer profiles and Udhaar balances"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "Invoice" },
+      "description": "Tenant-isolated wholesale invoices"
+    },
+    "/invoiceItems/{itemId}": {
+      "schema": { "$ref": "InvoiceItem" },
+      "description": "Immutable line items linked to invoices"
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "Payment" },
+      "description": "Immutable payment collection receipts"
+    },
+    "/stockTransactions/{txId}": {
+      "schema": { "$ref": "StockTransaction" },
+      "description": "Immutable stock movement audit log"
+    }
+  }
+}

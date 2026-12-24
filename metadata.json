@@ -1,0 +1,6 @@
+{
+  "name": "SHAHZAD WEB DEVELOPER",
+  "description": "Multi-Shop Wholesale Mobile & Accessories Management System with Firebase tenant isolation, POS billing, automatic Udhaar ledger, 58mm/80mm thermal printing, and PWA installability.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

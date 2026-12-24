@@ -1,0 +1,90 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules — SHAHZAD WEB DEVELOPER
+// Multi-tenant isolation for archived invoice images (PNG/JPG) and PDFs.
+// Deploy in Firebase Console -> Storage -> Rules (or via Firebase CLI: firebase deploy --only storage).
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+
+    // Tenant verification against trusted Firestore user profile, shop status & subscription.
+    // Note: If using a named Firestore database in production, replace "(default)" below
+    // with your database ID (e.g. "ai-studio-0cc98ca6-dc78-4bb7-a2c4-4087db549b21") when supported
+    // by your Firebase Storage rules environment, or mirror shopId/subscription claims via custom claims.
+    function isTenantOwner(shopId) {
+      return isSignedIn()
+        && isValidId(shopId)
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'shop_owner'
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.shopId == shopId
+        && firestore.exists(/databases/(default)/documents/shops/$(shopId))
+        && firestore.get(/databases/(default)/documents/shops/$(shopId)).data.status == 'active'
+        && firestore.exists(/databases/(default)/documents/subscriptions/$(shopId))
+        && firestore.get(/databases/(default)/documents/subscriptions/$(shopId)).data.status == 'active'
+        && (
+          firestore.get(/databases/(default)/documents/subscriptions/$(shopId)).data.isLifetime == true
+          || firestore.get(/databases/(default)/documents/subscriptions/$(shopId)).data.expiresAt > request.time
+        );
+    }
+
+    function isAllowedInvoiceFile() {
+      return request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && (
+          request.resource.contentType == 'image/png'
+          || request.resource.contentType == 'image/jpeg'
+          || request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    // Strict tenant-scoped invoice export archives:
+    // /shops/{shopId}/invoices/{invoiceId}/{fileName}
+    match /shops/{shopId}/invoices/{invoiceId}/{fileName} {
+      allow read: if isValidId(shopId)
+        && isValidId(invoiceId)
+        && isTenantOwner(shopId);
+
+      allow create, update: if isValidId(shopId)
+        && isValidId(invoiceId)
+        && fileName.matches('^[a-zA-Z0-9_\\-\\.]+\\.(png|jpg|jpeg|pdf)$')
+        && isTenantOwner(shopId)
+        && isAllowedInvoiceFile()
+        && request.resource.metadata != null
+        && request.resource.metadata.tenantId == shopId
+        && request.resource.metadata.shopId == shopId
+        && request.resource.metadata.invoiceId == invoiceId;
+
+      allow delete: if false;
+    }
+
+    // Optional tenant-scoped shop logo uploads:
+    // /shops/{shopId}/branding/{fileName}
+    match /shops/{shopId}/branding/{fileName} {
+      allow read: if isValidId(shopId) && isTenantOwner(shopId);
+      allow create, update: if isValidId(shopId)
+        && fileName.matches('^[a-zA-Z0-9_\\-\\.]+\\.(png|jpg|jpeg|webp)$')
+        && isTenantOwner(shopId)
+        && request.resource.size > 0
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('^image/(png|jpeg|webp)$');
+      allow delete: if isValidId(shopId) && isTenantOwner(shopId);
+    }
+  }
+}
